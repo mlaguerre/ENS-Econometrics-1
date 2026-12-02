@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>R code, Session 4 — Econometrics 1 — M1 Econ, ENS de Lyon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/r.min.js"></script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="title">Econometrics 1</span><span class="meta">M1 Econ · ENS de Lyon · 2026–2027</span></a>
+      <nav>
+        <a href="../index.html">Course</a>
+        <a href="../slides.html" class="active">Lecture slides</a>
+        <a href="../exercises.html">Exercises</a>
+        <a href="../rfunctions.html">R functions</a>
+      </nav>
+    </div>
+  </header>
+
+  <main><div class="wrap">
+    <div class="page-head">
+      <h1>R code: Session 4</h1>
+      <p>Linear Regression 2. Code used in class, in addition to the slides: illustrations of robust standard errors and ridge regression.</p>
+    </div>
+    <p class="code-actions">
+      <button type="button" class="copy-btn" id="copy">Copy code</button>
+      <a class="dl-btn" href="04-linear-regression-ii.R" download>Download .R file</a>
+      <a class="back" href="../slides.html">← Back to the lecture slides</a>
+    </p>
+<pre class="code-block"><code class="language-r" id="code">
+
+library(sandwich)
+library(calibrate)
+library(MASS)
+library(glmnet)
+
+set.seed(123)
+
+# Size of classical and robust tests
+
+rejection_frequency &lt;- function(gamma, se=&#x27;standard&#x27;, n=50, n_rep=1, alpha=0.05, beta1=0, x_params=c(0,10)){
+  x_min &lt;- x_params[1]
+  x_max &lt;- x_params[2]
+  is_rejected &lt;- replicate(n_rep, {
+    x <- runif(n = n, min = x_min, max = x_max)
+    eps_sd &lt;- diag(0.3*x^gamma)
+    eps&lt;-eps_sd %*% rnorm(n = n, mean = 0, sd = 1)
+    y&lt;-1+ beta1*x + eps
+    m&lt;-lm(y ~ x)
+    if (se==&#x27;standard&#x27;){
+      t = (coef(m)[&quot;x&quot;] - 0)/sqrt(vcov(m)[&quot;x&quot;, &quot;x&quot;])
+    } else {
+      t = (coef(m)[&quot;x&quot;] - 0)/sqrt(vcovHC(m, type=se)[&quot;x&quot;, &quot;x&quot;])
+    }
+    pval &lt;-2*pt(-abs(t), df = m$df.residual)
+    pval &lt; alpha
+  }) 
+  mean(is_rejected)
+}
+
+n_rep &lt;- 1000
+gamma_list &lt;- c(0, 0.5, 1, 1.5)
+n_list &lt;- c(30, 100, 500)
+rejection_mat_standard &lt;- sapply(n_list, function(n){sapply(gamma_list, rejection_frequency, se=&#x27;standard&#x27;, n=n, n_rep=n_rep)})
+colnames(rejection_mat_standard) &lt;- paste0(&quot;n = &quot;, n_list)
+rownames(rejection_mat_standard) &lt;- gamma_list
+rejection_mat_standard
+
+rejection_mat_HC3 &lt;- sapply(n_list, function(n){sapply(gamma_list, rejection_frequency, se=&#x27;HC3&#x27;, n=n, n_rep=n_rep)})
+colnames(rejection_mat_HC3) &lt;- paste0(&quot;n = &quot;, n_list)
+rownames(rejection_mat_HC3) &lt;- gamma_list
+rejection_mat_HC3
+
+# Ridge versus OLS under multicollinearity
+
+mse &lt;- function(r, type=&#x27;OLS&#x27;, n=50, n_rep=1){
+  mu &lt;- c(0,0)
+  Sigma &lt;- r * ones(2) + (1-r) * diag(2)
+  beta &lt;- c(1,1)
+  errors &lt;- replicate(n_rep, {
+    X &lt;- MASS::mvrnorm(n = n, mu = mu, Sigma=Sigma)
+    eps &lt;- rnorm(n = n, mean = 0, sd = 4)
+    y &lt;- X %*% beta + eps
+    if (type==&#x27;OLS&#x27;){
+      m&lt;-lm(y ~ X)
+      sum((m$coefficients[2:3]-beta)^2) 
+    } else if (type==&#x27;ridge&#x27;){
+      cv &lt;- cv.glmnet(X,y,alpha=0,nfolds=10)
+      beta_hat &lt;- as.numeric(coef(cv, s = &quot;lambda.min&quot;))[-1]
+      sum((beta_hat-beta)^2) 
+    }
+  })
+  mean(errors)
+}
+
+n &lt;- 50
+n_rep &lt;- 500
+r_list &lt;- c(0, 0.5, 0.9, 0.99)
+
+mse_OLS &lt;- sapply(r_list, mse, type=&#x27;OLS&#x27;, n=n, n_rep=n_rep)
+names(mse_OLS) &lt;- paste0("r = ", r_list)
+mse_OLS
+
+mse_ridge &lt;- sapply(r_list, mse, type=&#x27;ridge&#x27;, n=n, n_rep=n_rep)
+names(mse_ridge) &lt;- paste0("r = ", r_list)
+mse_ridge
+
+</code></pre>
+  </div></main>
+
+  <footer>
+    <div class="wrap">Econometrics 1 · M1 Econ · ENS de Lyon · 2026–2027 · Slides licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></div>
+  </footer>
+  <script>
+    if (window.hljs) hljs.highlightAll();
+    document.getElementById('copy').addEventListener('click', function () {
+      var btn = this;
+      navigator.clipboard.writeText(document.getElementById('code').innerText).then(function () {
+        btn.textContent = 'Copied!';
+        setTimeout(function () { btn.textContent = 'Copy code'; }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
