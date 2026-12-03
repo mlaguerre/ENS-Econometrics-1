@@ -132,3 +132,9 @@ pre.code-block code.hljs { padding: 1rem 1.1rem; background: #fff; font-size: .8
 
 .schedule.ex .links { width: 6rem; }
 .schedule.ex td.sol { width: 6.5rem; }
+
+/* ---------- supplementary material ---------- */
+.supp td { vertical-align: middle; }
+.supp .links { text-align: right; white-space: nowrap; width: 6rem; }
+.supp .links a { display: inline-block; padding: .1rem .5rem; border: 1px solid var(--slate); border-radius: 3px; color: var(--slate); font-size: .85rem; }
+.supp .links a:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
