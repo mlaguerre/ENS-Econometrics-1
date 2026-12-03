@@ -10,6 +10,7 @@ rfunctions.html Useful R functions (one <article> per function, linked from the 
 style.css      site styling (shared by all pages)
 slides/        one HTML + one PDF per session (NN-name.html, NN-name.pdf)
 code/          R code used in class but not in the slides (NN-name.R + NN-name.html page)
+supplementary/ extra PDFs listed under "Supplementary material" on slides.html
 exercises/     exercise sheets (exercise-sheet-N.pdf) and, later, their solutions (exercise-sheet-N-solutions.pdf)
 .nojekyll      tells GitHub Pages to serve files as-is
 ```
@@ -37,3 +38,8 @@ Everything in this repository is publicly visible on the website, even though th
 1. Copy the PDF to `exercises/exercise-sheet-N.pdf` (solutions: `exercises/exercise-sheet-N-solutions.pdf`).
 2. In `exercises.html`, copy a row of the table for a new sheet, or replace `<span class="soon">Coming soon</span>` by
    `<span class="links"><a href="exercises/exercise-sheet-N-solutions.pdf" target="_blank" rel="noopener">PDF</a></span>` for a solution.
+
+## Add supplementary material
+
+1. Copy the PDF to `supplementary/name.pdf`.
+2. In `slides.html`, in the "Supplementary material" table, copy a `<tr>` and change the title and the PDF link.
